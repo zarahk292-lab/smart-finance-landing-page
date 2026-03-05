@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flux Finance - AI Wealth Management</title>
+    <meta name="description" content="AI powered finance dashboard to track spending and manage money">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --accent: #00d4aa;
+            --accent-dim: rgba(0, 212, 170, 0.15);
+            --text-primary: #f0f0f5;
+            --text-secondary: #8a8a9a;
+            --border: rgba(255, 255, 255, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            line-height: 1.6;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6 {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+
+        /* Canvas Background */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Grid Overlay */
+        .grid-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 60px 60px;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Content Wrapper */
+        .content-wrapper {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Gradient Text */
+        .gradient-text {
+            background: linear-gradient(135deg, var(--accent) 0%, #00f5c4 50%, #00a8ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .gradient-text-subtle {
+            background: linear-gradient(135deg, #ffffff 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Glass Card */
+        .glass-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.01) 100%);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .glass-card:hover {
+            border-color: rgba(0, 212, 170, 0.3);
+            transform: translateY(-4px);
+            box-shadow: 0 30px 60px -20px rgba(0, 212, 170, 0.15);
+        }
+
+        /* Primary Button */
+        .btn-primary {
+            position: relative;
+            background: linear-gradient(135deg, var(--accent) 0%, #00b894 100%);
+            color: var(--bg-primary);
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 0.95rem;
+            padding: 14px 32px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .btn-primary:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 40px -15px rgba(0, 212, 170, 0.5);
+        }
+
+        /* Secondary Button */
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-primary);
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 0.95rem;
+            padding: 14px 32px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Navbar */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 20px 0;
+            transition: all 0.4s ease;
+        }
+
+        .navbar.scrolled {
+            background: rgba(10, 10, 15, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 0;
+        }
+
+        .nav-link {
+            position: relative;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+
+        .nav-link:hover {
+            color: var(--text-primary);
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--accent);
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        /* Reveal Animation */
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.9s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .reveal-delay-1 {
+            transition-delay: 0.1s;
+        }
+
+        .reveal-delay-2 {
+            transition-delay: 0.2s;
+        }
+
+        .reveal-delay-3 {
+            transition-delay: 0.3s;
+        }
+
+        .reveal-delay-4 {
+            transition-delay: 0.4s;
+        }
+
+        /* Dashboard */
+        .dashboard-mockup {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow:
+                0 60px 100px -30px rgba(0, 0, 0, 0.6),
+                0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+        }
+
+        .dash-header {
+            height: 48px;
+            background: rgba(0, 0, 0, 0.4);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            gap: 10px;
+        }
+
+        .dash-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        /* Stats Card */
+        .stat-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(0, 212, 170, 0.2);
+        }
+
+        /* Chart Bars */
+        .chart-bar {
+            background: linear-gradient(180deg, var(--accent) 0%, rgba(0, 212, 170, 0.3) 100%);
+            border-radius: 6px 6px 0 0;
+            transition: all 0.3s ease;
+        }
+
+        .chart-bar:hover {
+            filter: brightness(1.2);
+            transform: scaleY(1.05);
+            transform-origin: bottom;
+        }
+
+        /* Feature Icon */
+        .feature-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            background: var(--accent-dim);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent);
+            flex-shrink: 0;
+            transition: all 0.3s ease;
+        }
+
+        .glass-card:hover .feature-icon {
+            background: var(--accent);
+            color: var(--bg-primary);
+            transform: scale(1.1);
+        }
+
+        /* Pricing Card */
+        .pricing-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 40px 32px;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pricing-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: transparent;
+            transition: background 0.3s ease;
+        }
+
+        .pricing-card:hover::before {
+            background: linear-gradient(90deg, var(--accent), #00f5c4);
+        }
+
+        .pricing-card.featured {
+            border-color: rgba(0, 212, 170, 0.4);
+            background: linear-gradient(135deg, rgba(0, 212, 170, 0.08) 0%, rgba(0, 212, 170, 0.02) 100%);
+        }
+
+        .pricing-card.featured::before {
+            background: linear-gradient(90deg, var(--accent), #00f5c4);
+        }
+
+        /* Testimonial */
+        .testimonial-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 32px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .testimonial-card:hover {
+            border-color: rgba(0, 212, 170, 0.2);
+            transform: translateY(-4px);
+        }
+
+        .testimonial-card::before {
+            content: '"';
+            position: absolute;
+            top: 20px;
+            right: 24px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 80px;
+            font-weight: 800;
+            color: var(--accent);
+            opacity: 0.15;
+            line-height: 1;
+        }
+
+        /* FAQ */
+        .faq-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .faq-item:hover {
+            border-color: rgba(0, 212, 170, 0.3);
+        }
+
+        .faq-item.active {
+            border-color: rgba(0, 212, 170, 0.4);
+        }
+
+        .faq-answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, padding 0.4s ease;
+        }
+
+        .faq-item.active .faq-answer {
+            max-height: 200px;
+        }
+
+        /* Footer */
+        .footer-link {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            transition: color 0.3s ease;
+        }
+
+        .footer-link:hover {
+            color: var(--accent);
+        }
+
+        /* Mobile Menu */
+        .mobile-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(10, 10, 15, 0.98);
+            backdrop-filter: blur(20px);
+            z-index: 99;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s ease;
+        }
+
+        .mobile-menu.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Logo Marquee */
+        .logo-track {
+            display: flex;
+            animation: marquee 30s linear infinite;
+        }
+
+        @keyframes marquee {
+            0% {
+                transform: translateX(0);
+            }
+
+            100% {
+                transform: translateX(-50%);
+            }
+        }
+
+        /* Pulse Animation */
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        .pulse-ring {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid var(--accent);
+            animation: pulse-ring 2s ease-out infinite;
+        }
+
+        /* Reduced Motion */
+        @media (prefers-reduced-motion: reduce) {
+            .reveal {
+                transition: opacity 0.3s ease;
+                transform: none;
+            }
+
+            .logo-track {
+                animation: none;
+            }
+
+            .chart-bar:hover {
+                transform: none;
+            }
+        }
+
+        /* Focus States */
+        button:focus-visible,
+        a:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="bg-canvas"></canvas>
+    <div class="grid-overlay"></div>
+
+    <div class="content-wrapper">
+
+        <!-- NAVBAR -->
+        <nav class="navbar" id="navbar">
+            <div class="max-w-7xl mx-auto px-6 flex justify-between items-center">
+                <!-- Logo -->
+                <a href="#" class="flex items-center gap-3">
+                    <div
+                        class="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--accent)] to-[#00b894] flex items-center justify-center">
+                        <svg class="w-6 h-6 text-[var(--bg-primary)]" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                    </div>
+                    <span class="text-xl font-bold tracking-tight"
+                        style="font-family: 'Outfit', sans-serif;">Flux</span>
+                </a>
+
+                <!-- Desktop Nav -->
+                <div class="hidden md:flex items-center gap-10">
+                    <a href="#features" class="nav-link">Features</a>
+                    <a href="#pricing" class="nav-link">Pricing</a>
+                    <a href="#" class="nav-link">Docs</a>
+                    <a href="#contact" class="nav-link">Contact</a>
+                </div>
+
+                <!-- CTA -->
+                <div class="flex items-center gap-4">
+                    <button class="btn-secondary hidden md:block">Log In</button>
+                    <button class="btn-primary hidden sm:block">Get Started</button>
+
+                    <!-- Mobile Menu Button -->
+                    <button id="mobile-menu-btn"
+                        class="md:hidden w-10 h-10 flex items-center justify-center rounded-lg bg-white/5 border border-white/10"
+                        aria-label="Toggle menu">
+                        <svg class="w-5 h-5 menu-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                        <svg class="w-5 h-5 close-icon hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="mobile-menu">
+            <div class="h-full flex flex-col items-center justify-center gap-8">
+                <a href="#features" class="text-2xl font-semibold hover:text-[var(--accent)] transition">Features</a>
+                <a href="#pricing" class="text-2xl font-semibold hover:text-[var(--accent)] transition">Pricing</a>
+                <a href="#" class="text-2xl font-semibold hover:text-[var(--accent)] transition">Docs</a>
+                <a href="#contact" class="text-2xl font-semibold hover:text-[var(--accent)] transition">Contact</a>
+                <div class="flex flex-col gap-4 mt-8">
+                    <button class="btn-secondary">Log In</button>
+                    <button class="btn-primary">Get Started</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- HERO -->
+        <section class="min-h-screen pt-32 pb-20 px-6 relative">
+            <!-- Glow Effect -->
+            <div
+                class="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-[var(--accent)] rounded-full filter blur-[200px] opacity-10">
+            </div>
+
+            <div class="max-w-6xl mx-auto relative">
+                <!-- Badge -->
+                <div class="flex justify-center mb-8 reveal">
+                    <div
+                        class="inline-flex items-center gap-3 px-5 py-2.5 rounded-full bg-white/5 border border-white/10 backdrop-blur-sm">
+                        <span class="relative flex h-2 w-2">
+                            <span
+                                class="absolute inline-flex h-full w-full rounded-full bg-[var(--accent)] opacity-75 animate-ping"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent)]"></span>
+                        </span>
+                        <span class="text-sm text-[var(--text-secondary)]">Powered by Advanced AI</span>
+                    </div>
+                </div>
+
+                <!-- Headline -->
+                <h1
+                    class="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold text-center mb-8 reveal reveal-delay-1">
+                    <span class="gradient-text-subtle">Smart Money</span><br>
+                    <span class="gradient-text">Intelligent Future</span>
+                </h1>
+
+                <!-- Subheadline -->
+                <p
+                    class="max-w-2xl mx-auto text-center text-lg md:text-xl text-[var(--text-secondary)] mb-12 reveal reveal-delay-2">
+                    The next-generation financial platform that learns your habits, optimizes your spending, and builds
+                    your wealth automatically.
+                </p>
+
+                <!-- CTA Buttons -->
+                <div class="flex flex-col sm:flex-row justify-center gap-4 mb-20 reveal reveal-delay-3">
+                    <button class="btn-primary">
+                        Start Free Trial
+                    </button>
+                    <button class="btn-secondary flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd"
+                                d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"
+                                clip-rule="evenodd"></path>
+                        </svg>
+                        Watch Demo
+                    </button>
+                </div>
+
+                <!-- Trust Logos -->
+                <div class="mb-24 reveal reveal-delay-4">
+                    <p class="text-center text-xs text-[var(--text-secondary)] uppercase tracking-[0.2em] mb-8">Trusted
+                        by innovators worldwide</p>
+                    <div class="overflow-hidden"
+                        style="mask-image: linear-gradient(90deg, transparent, black 20%, black 80%, transparent);">
+                        <div class="logo-track">
+                            <div class="flex items-center gap-16 px-8 text-[var(--text-secondary)] opacity-40">
+                                <span class="text-xl font-bold tracking-tight whitespace-nowrap"
+                                    style="font-family: 'Outfit', sans-serif;">Google</span>
+                                <span class="text-xl font-bold tracking-tight whitespace-nowrap"
+                                    style="font-family: 'Outfit', sans-serif;">Microsoft</span>
+                                <span class="text-xl font-bold tracking-tight whitespace-nowrap"
+                                    style="font-family: 'Outfit', sans-serif;">Stripe</span>
+                                <span class="text-xl font-bold tracking-tight whitespace-nowrap"
+                                    style="font-family: 'Outfit', sans-serif;">Shopify</span>
+                                <span class="text-xl font-bold tracking-tight whitespace-nowrap"
+                                    style="font-family: 'Outfit', sans-serif;">Notion</span>
+                                <span class="text-xl font-bold tracking-tight whitespace-nowrap"
+                                    style="font-family: 'Outfit', sans-serif;">Figma</span>
+                            </div>
+                            <div class="flex items-center gap-16 px-8 text-[var(--text-secondary)] opacity-40">
+                                <span class="text-xl font-bold tracking-tight whitespace-nowrap"
+                                    style="font-family: 'Outfit', sans-serif;">Google</span>
+                                <span class="text-xl font-bold tracking-tight whitespace-nowrap"
+                                    style="font-family: 'Outfit', sans-serif;">Microsoft</span>
+                                <span class="text-xl font-bold tracking-tight whitespace-nowrap"
+                                    style="font-family: 'Outfit', sans-serif;">Stripe</span>
+                                <span class="text-xl font-bold tracking-tight whitespace-nowrap"
+                                    style="font-family: 'Outfit', sans-serif;">Shopify</span>
+                                <span class="text-xl font-bold tracking-tight whitespace-nowrap"
+                                    style="font-family: 'Outfit', sans-serif;">Notion</span>
+                                <span class="text-xl font-bold tracking-tight whitespace-nowrap"
+                                    style="font-family: 'Outfit', sans-serif;">Figma</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dashboard Preview -->
+                <div class="reveal reveal-delay-4">
+                    <div class="dashboard-mockup max-w-5xl mx-auto">
+                        <!-- Header Bar -->
+                        <div class="dash-header">
+                            <div class="dash-dot bg-red-400"></div>
+                            <div class="dash-dot bg-yellow-400"></div>
+                            <div class="dash-dot bg-green-400"></div>
+                            <div class="flex-1 flex justify-center">
+                                <div class="h-6 w-64 rounded-full bg-white/5"></div>
+                            </div>
+                        </div>
+
+                        <!-- Dashboard Content -->
+                        <div class="flex flex-col md:flex-row">
+                            <!-- Sidebar -->
+                            <div
+                                class="w-full md:w-56 bg-black/30 p-5 border-b md:border-b-0 md:border-r border-white/5">
+                                <div class="flex md:flex-col gap-3">
+                                    <div
+                                        class="flex-1 h-10 rounded-lg bg-[var(--accent-dim)] border border-[var(--accent)]/30">
+                                    </div>
+                                    <div class="flex-1 h-10 rounded-lg bg-white/5"></div>
+                                    <div class="flex-1 h-10 rounded-lg bg-white/5"></div>
+                                    <div class="flex-1 h-10 rounded-lg bg-white/5 hidden md:block"></div>
+                                </div>
+                            </div>
+
+                            <!-- Main Content -->
+                            <div class="flex-1 p-6 md:p-8">
+                                <!-- Stats Grid -->
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                                    <div class="stat-card">
+                                        <p class="text-xs text-[var(--text-secondary)] uppercase tracking-wider mb-2">
+                                            Total Balance</p>
+                                        <p class="text-2xl md:text-3xl font-bold">$128,450</p>
+                                        <p class="text-xs text-[var(--accent)] mt-1 flex items-center gap-1">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M5 10l7-7m0 0l7 7m-7-7v18"></path>
+                                            </svg>
+                                            +12.5%
+                                        </p>
+                                    </div>
+                                    <div class="stat-card">
+                                        <p class="text-xs text-[var(--text-secondary)] uppercase tracking-wider mb-2">
+                                            Monthly Income</p>
+                                        <p class="text-2xl md:text-3xl font-bold text-[var(--accent)]">$24,800</p>
+                                    </div>
+                                    <div class="stat-card">
+                                        <p class="text-xs text-[var(--text-secondary)] uppercase tracking-wider mb-2">
+                                            Expenses</p>
+                                        <p class="text-2xl md:text-3xl font-bold text-red-400">$8,240</p>
+                                    </div>
+                                </div>
+
+                                <!-- Chart -->
+                                <div class="bg-white/5 rounded-xl p-6 border border-white/5">
+                                    <div class="flex justify-between items-center mb-6">
+                                        <div>
+                                            <h4 class="font-semibold">Revenue Overview</h4>
+                                            <p class="text-xs text-[var(--text-secondary)]">Last 7 months</p>
+                                        </div>
+                                        <div class="flex gap-2">
+                                            <span
+                                                class="px-3 py-1 text-xs rounded-full bg-[var(--accent-dim)] text-[var(--accent)]">+18.2%</span>
+                                        </div>
+                                    </div>
+                                    <div class="h-40 flex items-end justify-around gap-3">
+                                        <div class="chart-bar w-full h-[30%]"></div>
+                                        <div class="chart-bar w-full h-[45%]"></div>
+                                        <div class="chart-bar w-full h-[35%]"></div>
+                                        <div class="chart-bar w-full h-[65%]"></div>
+                                        <div class="chart-bar w-full h-[55%]"></div>
+                                        <div class="chart-bar w-full h-[85%]"></div>
+                                        <div class="chart-bar w-full h-[70%]"></div>
+                                    </div>
+                                    <div class="flex justify-around mt-3 text-xs text-[var(--text-secondary)]">
+                                        <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- STATS SECTION -->
+        <section class="py-24 px-6 border-y border-white/5">
+            <div class="max-w-6xl mx-auto">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
+                    <div class="text-center reveal">
+                        <h3 class="text-4xl md:text-5xl font-extrabold gradient-text counter" data-target="250000">0
+                        </h3>
+                        <p class="text-[var(--text-secondary)] text-sm mt-2">Active Users</p>
+                    </div>
+                    <div class="text-center reveal reveal-delay-1">
+                        <h3 class="text-4xl md:text-5xl font-extrabold gradient-text counter" data-target="150">0</h3>
+                        <p class="text-[var(--text-secondary)] text-sm mt-2">Countries</p>
+                    </div>
+                    <div class="text-center reveal reveal-delay-2">
+                        <h3 class="text-4xl md:text-5xl font-extrabold gradient-text counter" data-target="99">0</h3>
+                        <p class="text-[var(--text-secondary)] text-sm mt-2">Uptime %</p>
+                    </div>
+                    <div class="text-center reveal reveal-delay-3">
+                        <h3 class="text-4xl md:text-5xl font-extrabold gradient-text counter" data-target="4">0</h3>
+                        <p class="text-[var(--text-secondary)] text-sm mt-2">Billion Managed</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FEATURES -->
+        <section id="features" class="py-32 px-6">
+            <div class="max-w-7xl mx-auto">
+                <!-- Section Header -->
+                <div class="text-center max-w-3xl mx-auto mb-20 reveal">
+                    <span class="text-[var(--accent)] font-semibold text-sm tracking-[0.15em] uppercase">Features</span>
+                    <h2 class="text-4xl md:text-5xl lg:text-6xl font-bold mt-4 mb-6">
+                        Everything you need to <span class="gradient-text">grow wealth</span>
+                    </h2>
+                    <p class="text-lg text-[var(--text-secondary)]">
+                        Powerful tools designed for the modern investor. Automate, analyze, and accelerate your
+                        financial journey.
+                    </p>
+                </div>
+
+                <!-- Features Grid -->
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Feature 1 -->
+                    <div class="glass-card p-8 reveal">
+                        <div class="feature-icon mb-6">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">Instant Sync</h3>
+                        <p class="text-[var(--text-secondary)] text-sm leading-relaxed">
+                            Real-time synchronization across 500+ financial institutions. Your data updates the moment
+                            transactions occur.
+                        </p>
+                    </div>
+
+                    <!-- Feature 2 -->
+                    <div class="glass-card p-8 reveal reveal-delay-1">
+                        <div class="feature-icon mb-6">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z">
+                                </path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">AI Insights</h3>
+                        <p class="text-[var(--text-secondary)] text-sm leading-relaxed">
+                            Machine learning algorithms analyze patterns and provide personalized recommendations to
+                            optimize your finances.
+                        </p>
+                    </div>
+
+                    <!-- Feature 3 -->
+                    <div class="glass-card p-8 reveal reveal-delay-2">
+                        <div class="feature-icon mb-6">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z">
+                                </path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">Bank-Grade Security</h3>
+                        <p class="text-[var(--text-secondary)] text-sm leading-relaxed">
+                            256-bit encryption, biometric authentication, and SOC 2 Type II compliance keep your assets
+                            protected.
+                        </p>
+                    </div>
+
+                    <!-- Feature 4 -->
+                    <div class="glass-card p-8 reveal">
+                        <div class="feature-icon mb-6">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z">
+                                </path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">Smart Analytics</h3>
+                        <p class="text-[var(--text-secondary)] text-sm leading-relaxed">
+                            Interactive dashboards with customizable reports. Track trends, set goals, and measure
+                            progress effortlessly.
+                        </p>
+                    </div>
+
+                    <!-- Feature 5 -->
+                    <div class="glass-card p-8 reveal reveal-delay-1">
+                        <div class="feature-icon mb-6">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                                </path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">Auto-Invest</h3>
+                        <p class="text-[var(--text-secondary)] text-sm leading-relaxed">
+                            Set rules and let AI manage your portfolio. Dollar-cost averaging, rebalancing, and tax-loss
+                            harvesting automated.
+                        </p>
+                    </div>
+
+                    <!-- Feature 6 -->
+                    <div class="glass-card p-8 reveal reveal-delay-2">
+                        <div class="feature-icon mb-6">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+                                </path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">Family Sharing</h3>
+                        <p class="text-[var(--text-secondary)] text-sm leading-relaxed">
+                            Collaborate with family members, set allowances, and manage household finances from a single
+                            dashboard.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PRICING -->
+        <section id="pricing" class="py-32 px-6 relative">
+            <div class="absolute inset-0 bg-gradient-to-b from-transparent via-[var(--accent)]/5 to-transparent"></div>
+
+            <div class="max-w-6xl mx-auto relative">
+                <!-- Section Header -->
+                <div class="text-center max-w-3xl mx-auto mb-20 reveal">
+                    <span class="text-[var(--accent)] font-semibold text-sm tracking-[0.15em] uppercase">Pricing</span>
+                    <h2 class="text-4xl md:text-5xl lg:text-6xl font-bold mt-4 mb-6">
+                        Plans that <span class="gradient-text">scale with you</span>
+                    </h2>
+                    <p class="text-lg text-[var(--text-secondary)]">
+                        Start free, upgrade when you are ready. No hidden fees, cancel anytime.
+                    </p>
+                </div>
+
+                <!-- Pricing Cards -->
+                <div class="grid md:grid-cols-3 gap-8">
+                    <!-- Starter -->
+                    <div class="pricing-card reveal">
+                        <h3 class="text-lg font-semibold mb-2">Starter</h3>
+                        <p class="text-[var(--text-secondary)] text-sm mb-6">Perfect for getting started</p>
+                        <div class="mb-8">
+                            <span class="text-5xl font-bold">$0</span>
+                            <span class="text-[var(--text-secondary)]">/month</span>
+                        </div>
+                        <ul class="space-y-4 mb-10">
+                            <li class="flex items-center gap-3 text-sm">
+                                <svg class="w-5 h-5 text-[var(--accent)]" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>Basic Dashboard</span>
+                            </li>
+                            <li class="flex items-center gap-3 text-sm">
+                                <svg class="w-5 h-5 text-[var(--accent)]" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>1 Bank Account</span>
+                            </li>
+                            <li class="flex items-center gap-3 text-sm">
+                                <svg class="w-5 h-5 text-[var(--accent)]" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>Monthly Reports</span>
+                            </li>
+                        </ul>
+                        <button class="btn-secondary w-full">Get Started</button>
+                    </div>
+
+                    <!-- Pro (Featured) -->
+                    <div class="pricing-card featured reveal reveal-delay-1">
+                        <div class="absolute top-0 right-0 mt-4 mr-4">
+                            <span
+                                class="px-3 py-1 text-xs font-semibold rounded-full bg-[var(--accent)] text-[var(--bg-primary)]">Popular</span>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">Pro</h3>
+                        <p class="text-[var(--text-secondary)] text-sm mb-6">For serious investors</p>
+                        <div class="mb-8">
+                            <span class="text-5xl font-bold">$29</span>
+                            <span class="text-[var(--text-secondary)]">/month</span>
+                        </div>
+                        <ul class="space-y-4 mb-10">
+                            <li class="flex items-center gap-3 text-sm">
+                                <svg class="w-5 h-5 text-[var(--accent)]" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>Advanced Dashboard</span>
+                            </li>
+                            <li class="flex items-center gap-3 text-sm">
+                                <svg class="w-5 h-5 text-[var(--accent)]" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>Unlimited Accounts</span>
+                            </li>
+                            <li class="flex items-center gap-3 text-sm">
+                                <svg class="w-5 h-5 text-[var(--accent)]" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>AI Recommendations</span>
+                            </li>
+                            <li class="flex items-center gap-3 text-sm">
+                                <svg class="w-5 h-5 text-[var(--accent)]" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>Priority Support</span>
+                            </li>
+                        </ul>
+                        <button class="btn-primary w-full">Start Free Trial</button>
+                    </div>
+
+                    <!-- Enterprise -->
+                    <div class="pricing-card reveal reveal-delay-2">
+                        <h3 class="text-lg font-semibold mb-2">Enterprise</h3>
+                        <p class="text-[var(--text-secondary)] text-sm mb-6">For large organizations</p>
+                        <div class="mb-8">
+                            <span class="text-5xl font-bold">Custom</span>
+                        </div>
+                        <ul class="space-y-4 mb-10">
+                            <li class="flex items-center gap-3 text-sm">
+                                <svg class="w-5 h-5 text-[var(--accent)]" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>Everything in Pro</span>
+                            </li>
+                            <li class="flex items-center gap-3 text-sm">
+                                <svg class="w-5 h-5 text-[var(--accent)]" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>Dedicated Manager</span>
+                            </li>
+                            <li class="flex items-center gap-3 text-sm">
+                                <svg class="w-5 h-5 text-[var(--accent)]" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>Custom Integrations</span>
+                            </li>
+                            <li class="flex items-center gap-3 text-sm">
+                                <svg class="w-5 h-5 text-[var(--accent)]" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>24/7 Phone Support</span>
+                            </li>
+                        </ul>
+                        <button class="btn-secondary w-full">Contact Sales</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TESTIMONIALS -->
+        <section class="py-32 px-6">
+            <div class="max-w-6xl mx-auto">
+                <!-- Section Header -->
+                <div class="text-center max-w-3xl mx-auto mb-20 reveal">
+                    <span
+                        class="text-[var(--accent)] font-semibold text-sm tracking-[0.15em] uppercase">Testimonials</span>
+                    <h2 class="text-4xl md:text-5xl lg:text-6xl font-bold mt-4">
+                        Loved by <span class="gradient-text">investors</span>
+                    </h2>
+                </div>
+
+                <!-- Testimonials Grid -->
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="testimonial-card reveal">
+                        <p class="text-[var(--text-secondary)] mb-6 leading-relaxed">
+                            "Flux transformed how I manage my portfolio. The AI insights helped me increase returns by
+                            23% in just six months."
+                        </p>
+                        <div class="flex items-center gap-4">
+                            <div
+                                class="w-12 h-12 rounded-full bg-gradient-to-br from-[var(--accent)] to-[#00b894] flex items-center justify-center text-[var(--bg-primary)] font-bold">
+                                SK
+                            </div>
+                            <div>
+                                <h4 class="font-semibold">Sarah Kim</h4>
+                                <p class="text-xs text-[var(--text-secondary)]">Hedge Fund Manager</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="testimonial-card reveal reveal-delay-1">
+                        <p class="text-[var(--text-secondary)] mb-6 leading-relaxed">
+                            "Finally, a finance app that does not require a finance degree to understand. Clean,
+                            intuitive, powerful."
+                        </p>
+                        <div class="flex items-center gap-4">
+                            <div
+                                class="w-12 h-12 rounded-full bg-gradient-to-br from-[#00b894] to-[#00a8ff] flex items-center justify-center text-[var(--bg-primary)] font-bold">
+                                MC
+                            </div>
+                            <div>
+                                <h4 class="font-semibold">Marcus Chen</h4>
+                                <p class="text-xs text-[var(--text-secondary)]">Startup Founder</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="testimonial-card reveal reveal-delay-2">
+                        <p class="text-[var(--text-secondary)] mb-6 leading-relaxed">
+                            "The auto-invest feature alone has saved me hours every month. Set it once and watch your
+                            wealth grow."
+                        </p>
+                        <div class="flex items-center gap-4">
+                            <div
+                                class="w-12 h-12 rounded-full bg-gradient-to-br from-[#00a8ff] to-[var(--accent)] flex items-center justify-center text-[var(--bg-primary)] font-bold">
+                                AR
+                            </div>
+                            <div>
+                                <h4 class="font-semibold">Aisha Rahman</h4>
+                                <p class="text-xs text-[var(--text-secondary)]">Product Designer</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FAQ -->
+        <section id="contact" class="py-32 px-6">
+            <div class="max-w-3xl mx-auto">
+                <!-- Section Header -->
+                <div class="text-center mb-16 reveal">
+                    <span class="text-[var(--accent)] font-semibold text-sm tracking-[0.15em] uppercase">FAQ</span>
+                    <h2 class="text-4xl md:text-5xl font-bold mt-4">
+                        Common questions
+                    </h2>
+                </div>
+
+                <!-- FAQ Items -->
+                <div class="space-y-4">
+                    <div class="faq-item reveal" data-faq>
+                        <div class="p-6 flex justify-between items-center">
+                            <h4 class="font-semibold pr-4">Is my financial data secure with Flux?</h4>
+                            <svg class="w-5 h-5 text-[var(--accent)] flex-shrink-0 faq-icon transition-transform"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </div>
+                        <div class="faq-answer px-6 pb-6">
+                            <p class="text-[var(--text-secondary)] text-sm">
+                                Absolutely. We use bank-grade 256-bit encryption and are SOC 2 Type II certified. We
+                                never store your banking credentials - we use secure tokenization through our banking
+                                partners.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item reveal reveal-delay-1" data-faq>
+                        <div class="p-6 flex justify-between items-center">
+                            <h4 class="font-semibold pr-4">Can I cancel my subscription anytime?</h4>
+                            <svg class="w-5 h-5 text-[var(--accent)] flex-shrink-0 faq-icon transition-transform"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </div>
+                        <div class="faq-answer px-6 pb-6">
+                            <p class="text-[var(--text-secondary)] text-sm">
+                                Yes, you can cancel anytime with no cancellation fees. Your account will remain active
+                                until the end of your billing period.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item reveal reveal-delay-2" data-faq>
+                        <div class="p-6 flex justify-between items-center">
+                            <h4 class="font-semibold pr-4">How many banks does Flux support?</h4>
+                            <svg class="w-5 h-5 text-[var(--accent)] flex-shrink-0 faq-icon transition-transform"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </div>
+                        <div class="faq-answer px-6 pb-6">
+                            <p class="text-[var(--text-secondary)] text-sm">
+                                Flux connects to over 15,000 financial institutions across 150 countries. We support
+                                major banks, credit unions, brokerages, and crypto exchanges.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item reveal reveal-delay-3" data-faq>
+                        <div class="p-6 flex justify-between items-center">
+                            <h4 class="font-semibold pr-4">Do you offer a free trial?</h4>
+                            <svg class="w-5 h-5 text-[var(--accent)] flex-shrink-0 faq-icon transition-transform"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </div>
+                        <div class="faq-answer px-6 pb-6">
+                            <p class="text-[var(--text-secondary)] text-sm">
+                                Yes! Pro and Enterprise plans include a 14-day free trial. No credit card required to
+                                start.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA SECTION -->
+        <section class="py-32 px-6 relative">
+            <div class="absolute inset-0 bg-gradient-to-t from-[var(--accent)]/10 to-transparent"></div>
+
+            <div class="max-w-4xl mx-auto text-center relative reveal">
+                <h2 class="text-4xl md:text-5xl lg:text-6xl font-bold mb-6">
+                    Ready to take control of your <span class="gradient-text">financial future</span>?
+                </h2>
+                <p class="text-lg text-[var(--text-secondary)] mb-10 max-w-2xl mx-auto">
+                    Join 250,000+ users who have transformed their relationship with money. Start your journey today.
+                </p>
+                <div class="flex flex-col sm:flex-row justify-center gap-4">
+                    <button class="btn-primary text-base px-10">
+                        Get Started Free
+                    </button>
+                    <button class="btn-secondary text-base px-10">
+                        Schedule Demo
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- FOOTER -->
+        <footer class="py-16 px-6 border-t border-white/5">
+            <div class="max-w-6xl mx-auto">
+                <div class="grid md:grid-cols-4 gap-12 mb-12">
+                    <!-- Brand -->
+                    <div class="md:col-span-1">
+                        <a href="#" class="flex items-center gap-3 mb-4">
+                            <div
+                                class="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--accent)] to-[#00b894] flex items-center justify-center">
+                                <svg class="w-6 h-6 text-[var(--bg-primary)]" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                        d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                </svg>
+                            </div>
+                            <span class="text-xl font-bold" style="font-family: 'Outfit', sans-serif;">Flux</span>
+                        </a>
+                        <p class="text-sm text-[var(--text-secondary)]">Next-generation wealth management powered by
+                            artificial intelligence.</p>
+                    </div>
+
+                    <!-- Links -->
+                    <div>
+                        <h5 class="font-semibold mb-4">Product</h5>
+                        <ul class="space-y-3">
+                            <li><a href="#features" class="footer-link">Features</a></li>
+                            <li><a href="#pricing" class="footer-link">Pricing</a></li>
+                            <li><a href="#" class="footer-link">Security</a></li>
+                            <li><a href="#" class="footer-link">Roadmap</a></li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h5 class="font-semibold mb-4">Company</h5>
+                        <ul class="space-y-3">
+                            <li><a href="#" class="footer-link">About</a></li>
+                            <li><a href="#" class="footer-link">Blog</a></li>
+                            <li><a href="#" class="footer-link">Careers</a></li>
+                            <li><a href="#" class="footer-link">Press</a></li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h5 class="font-semibold mb-4">Legal</h5>
+                        <ul class="space-y-3">
+                            <li><a href="#" class="footer-link">Privacy</a></li>
+                            <li><a href="#" class="footer-link">Terms</a></li>
+                            <li><a href="#" class="footer-link">Cookies</a></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Bottom -->
+                <div class="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
+                    <p class="text-sm text-[var(--text-secondary)]">2025 Flux Finance. All rights reserved.</p>
+                    <div class="flex items-center gap-6">
+                        <a href="#" class="text-[var(--text-secondary)] hover:text-[var(--accent)] transition"
+                            aria-label="Twitter">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                            </svg>
+                        </a>
+                        <a href="#" class="text-[var(--text-secondary)] hover:text-[var(--accent)] transition"
+                            aria-label="LinkedIn">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+                            </svg>
+                        </a>
+                        <a href="#" class="text-[var(--text-secondary)] hover:text-[var(--accent)] transition"
+                            aria-label="GitHub">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </footer>
+
+    </div>
+
+    <script>
+        // Initialize variables first
+        const navbar = document.getElementById('navbar');
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const menuIcon = document.querySelector('.menu-icon');
+        const closeIcon = document.querySelector('.close-icon');
+        const revealElements = document.querySelectorAll('.reveal');
+        const counters = document.querySelectorAll('.counter');
+        const faqItems = document.querySelectorAll('[data-faq]');
+
+        // Canvas Background Animation
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let animationId = null;
+        let mouseX = 0;
+        let mouseY = 0;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        function createParticles() {
+            particles = [];
+            const particleCount = Math.floor((canvas.width * canvas.height) / 15000);
+
+            for (let i = 0; i < particleCount; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 0.3,
+                    vy: (Math.random() - 0.5) * 0.3,
+                    radius: Math.max(0.5, Math.random() * 1.5),
+                    opacity: Math.random() * 0.5 + 0.1
+                });
+            }
+        }
+
+        function drawParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            particles.forEach((p, i) => {
+                // Update position
+                p.x += p.vx;
+                p.y += p.vy;
+
+                // Wrap around
+                if (p.x < 0) p.x = canvas.width;
+                if (p.x > canvas.width) p.x = 0;
+                if (p.y < 0) p.y = canvas.height;
+                if (p.y > canvas.height) p.y = 0;
+
+                // Draw particle
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(0, 212, 170, ${p.opacity})`;
+                ctx.fill();
+
+                // Draw connections
+                particles.slice(i + 1).forEach(p2 => {
+                    const dx = p.x - p2.x;
+                    const dy = p.y - p2.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist < 120) {
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.strokeStyle = `rgba(0, 212, 170, ${0.1 * (1 - dist / 120)})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                    }
+                });
+            });
+
+            animationId = requestAnimationFrame(drawParticles);
+        }
+
+        // Check for reduced motion preference
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        if (!prefersReducedMotion) {
+            resizeCanvas();
+            createParticles();
+            drawParticles();
+
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                createParticles();
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+            });
+        }
+
+        // Mobile Menu Toggle
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('active');
+            menuIcon.classList.toggle('hidden');
+            closeIcon.classList.toggle('hidden');
+            document.body.style.overflow = mobileMenu.classList.contains('active') ? 'hidden' : '';
+        });
+
+        // Close mobile menu on link click
+        mobileMenu.querySelectorAll('a, button').forEach(link => {
+            link.addEventListener('click', () => {
+                mobileMenu.classList.remove('active');
+                menuIcon.classList.remove('hidden');
+                closeIcon.classList.add('hidden');
+                document.body.style.overflow = '';
+            });
+        });
+
+        // Navbar scroll effect
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+
+        // Scroll Reveal with Intersection Observer
+        const observerOptions = {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.1
+        };
+
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, observerOptions);
+
+        revealElements.forEach(el => revealObserver.observe(el));
+
+        // Counter Animation
+        function animateCounter(counter) {
+            const target = parseInt(counter.getAttribute('data-target'));
+            const duration = 2000;
+            const startTime = performance.now();
+            const startValue = 0;
+
+            function updateCounter(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const easeProgress = 1 - Math.pow(1 - progress, 4);
+                const current = Math.floor(startValue + (target - startValue) * easeProgress);
+
+                if (target >= 1000000) {
+                    counter.innerText = (current / 1000000).toFixed(0) + 'M+';
+                } else if (target >= 1000) {
+                    counter.innerText = Math.floor(current / 1000) + 'K+';
+                } else {
+                    counter.innerText = current + (target === 99 ? '%' : '+');
+                }
+
+                if (progress < 1) {
+                    requestAnimationFrame(updateCounter);
+                }
+            }
+
+            requestAnimationFrame(updateCounter);
+        }
+
+        const counterObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    animateCounter(entry.target);
+                    counterObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.5 });
+
+        counters.forEach(counter => counterObserver.observe(counter));
+
+        // FAQ Accordion
+        faqItems.forEach(item => {
+            const header = item.querySelector('div');
+            header.addEventListener('click', () => {
+                const isActive = item.classList.contains('active');
+
+                // Close all other items
+                faqItems.forEach(otherItem => {
+                    otherItem.classList.remove('active');
+                    const icon = otherItem.querySelector('.faq-icon');
+                    if (icon) icon.style.transform = 'rotate(0deg)';
+                });
+
+                // Toggle current item
+                if (!isActive) {
+                    item.classList.add('active');
+                    const icon = item.querySelector('.faq-icon');
+                    if (icon) icon.style.transform = 'rotate(180deg)';
+                }
+            });
+        });
+
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                const href = this.getAttribute('href');
+                if (href !== '#') {
+                    e.preventDefault();
+                    const target = document.querySelector(href);
+                    if (target) {
+                        target.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                    }
+                }
+            });
+        });
+    </script>
+
+</body>
+
+</html>
